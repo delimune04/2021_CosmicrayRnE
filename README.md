@@ -100,6 +100,10 @@ $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
 ```
 
+## 라이선스
+
+코드는 [MIT 라이선스](LICENSE)로 공개합니다. 검출기·기상 원자료는 이 저장소에 들어 있지 않습니다.
+
 ## 인용
 
 이 저장소를 인용할 때는 GitHub의 "Cite this repository" 버튼이나 [`CITATION.cff`](CITATION.cff)를 사용하세요. 연구 참여자는 가환의, 박상현, 이지훈, 허세환(가나다순)입니다.
