@@ -100,6 +100,10 @@ $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
 ```
 
+## License
+
+The code is released under the [MIT License](LICENSE). Detector and weather raw data are not included in this repository.
+
 ## Citation
 
 To cite this repository, use GitHub's "Cite this repository" button or [`CITATION.cff`](CITATION.cff). The research participants are 가환의, 박상현 (Sanghyeon Park), 이지훈 and 허세환, listed in Korean alphabetical order.
