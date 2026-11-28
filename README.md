@@ -1,5 +1,7 @@
 # 2021 Cosmicray R&E - Forbush Decrease
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24619061.svg)](https://doi.org/10.5281/zenodo.24619061)
+
 [English README](README.en.md)
 
 경기북과학고등학교 2021 R&E의 "우주선 Forbush Decrease 탐색을 위한 기상환경 보정 알고리즘"을 재현 가능하게 실행하는 파이썬 분석 도구입니다. 기존 C++/ROOT 매크로에 흩어져 있던 자료 읽기, 일별 Flux 산출, 선형 회귀 보정, FD 판별을 하나의 명령으로 실행합니다. 외부 패키지와 ROOT 설치가 필요하지 않습니다.
@@ -106,4 +108,4 @@ python -m unittest discover -s tests -v
 
 ## 인용
 
-이 저장소를 인용할 때는 GitHub의 "Cite this repository" 버튼이나 [`CITATION.cff`](CITATION.cff)를 사용하세요. 연구 참여자는 가환의, 박상현, 이지훈, 허세환(가나다순)입니다.
+이 저장소를 인용할 때는 GitHub의 "Cite this repository" 버튼이나 [`CITATION.cff`](CITATION.cff)를 사용하세요. 연구 참여자는 가환의, 박상현, 이지훈, 허세환(가나다순)입니다. Zenodo DOI는 [10.5281/zenodo.24619061](https://doi.org/10.5281/zenodo.24619061)(모든 버전)입니다.
