@@ -16,6 +16,7 @@ authors:
   - family-names: "허"
     given-names: "세환"
     affiliation: "Gyeonggibuk Science High School"
+doi: "10.5281/zenodo.24619061"
 repository-code: "https://github.com/delimune04/2021_CosmicrayRnE"
 abstract: >-
   Portable Python re-implementation of a 2021 high-school R&E study that

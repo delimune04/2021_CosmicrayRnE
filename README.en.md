@@ -1,5 +1,7 @@
 # 2021 Cosmic-Ray R&E — Forbush Decrease
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24619061.svg)](https://doi.org/10.5281/zenodo.24619061)
+
 [한국어 README](README.md)
 
 A Python tool that reproducibly runs the 2021 Gyeonggibuk Science High School R&E project, *"A weather-correction algorithm for detecting cosmic-ray Forbush decreases."* It brings together the steps that used to be spread across C++/ROOT macros — reading the data, computing daily flux, fitting a linear-regression correction and flagging Forbush decreases (FDs) — into a single command. No external packages and no ROOT installation are needed.
@@ -106,4 +108,4 @@ The code is released under the [MIT License](LICENSE). Detector and weather raw 
 
 ## Citation
 
-To cite this repository, use GitHub's "Cite this repository" button or [`CITATION.cff`](CITATION.cff). The research participants are 가환의, 박상현 (Sanghyeon Park), 이지훈 and 허세환, listed in Korean alphabetical order.
+To cite this repository, use GitHub's "Cite this repository" button or [`CITATION.cff`](CITATION.cff). The research participants are 가환의, 박상현 (Sanghyeon Park), 이지훈 and 허세환, listed in Korean alphabetical order. Zenodo DOI (all versions): [10.5281/zenodo.24619061](https://doi.org/10.5281/zenodo.24619061).
