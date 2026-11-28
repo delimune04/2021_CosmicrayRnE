@@ -13,6 +13,7 @@ from .analysis import (
     apply_weather_correction,
     attach_weather,
     detect_forbush_decreases,
+    drop_partial_days,
     fit_weather_model,
 )
 from .ingest import iter_detector_events, load_weather_observations
@@ -47,6 +48,15 @@ def _parser() -> argparse.ArgumentParser:
         nargs="+",
         default=("temperature", "humidity"),
         help="Weather feature names used by the OLS correction",
+    )
+    parser.add_argument(
+        "--min-coverage-hours",
+        type=float,
+        default=0.0,
+        help=(
+            "Drop days whose first-to-last event span is shorter than this many hours "
+            "(detector outages); 0 keeps every day as in the 2021 analysis"
+        ),
     )
     parser.add_argument(
         "--skip-correction",
@@ -127,6 +137,9 @@ def run(arguments: argparse.Namespace) -> dict[str, object]:
     daily = aggregate_daily(events)
     if not daily:
         raise ValueError("No valid detector events were parsed")
+    daily, partial_days = drop_partial_days(daily, arguments.min_coverage_hours)
+    if not daily:
+        raise ValueError("Every day is shorter than --min-coverage-hours")
 
     weather_report = None
     model: RegressionModel | None = None
@@ -161,6 +174,7 @@ def run(arguments: argparse.Namespace) -> dict[str, object]:
         "detector_ingestion": detector_report.as_dict(),
         "weather_ingestion": weather_report.as_dict() if weather_report else None,
         "daily_observations": len(daily),
+        "partial_days_dropped": [observation.day.isoformat() for observation in partial_days],
         "weather_correction_applied": model is not None,
         "forbush_candidates": len(candidates),
         "outputs": {

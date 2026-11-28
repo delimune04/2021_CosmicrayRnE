@@ -13,6 +13,23 @@ from .models import DetectorEvent, IngestionReport, WeatherObservation
 
 _TEXT_EXTENSIONS = {".txt", ".csv", ".tsv"}
 _NUMBER_SPLIT = re.compile(r"[\s,]+")
+_DATE_TEXT = re.compile(r"^\s*(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})")
+
+
+def read_text_auto(path: Path) -> str:
+    """Read UTF-8 (with or without BOM) or, failing that, Korean CP949 text.
+
+    KMA (기상자료개방포털) CSV downloads are CP949-encoded, so decoding them as
+    UTF-8 with replacement characters would silently destroy Korean headers.
+    """
+
+    raw = path.read_bytes()
+    for encoding in ("utf-8-sig", "cp949"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", errors="replace")
 
 
 def discover_data_files(path: str | Path) -> list[Path]:
@@ -206,6 +223,27 @@ _WEATHER_ALIASES: dict[str, tuple[str, ...]] = {
 }
 
 
+# Daily-mean columns of KMA ASOS daily CSV exports, matched by prefix so that the
+# unit suffix in the header (for example "평균기온(°C)") does not matter.
+_WEATHER_PREFIXES: dict[str, tuple[str, ...]] = {
+    "temperature": ("평균기온",),
+    "humidity": ("평균상대습도",),
+    "pressure": ("평균현지기압",),
+}
+
+
+def _parse_date_text(text: str) -> date | None:
+    """Accept 2021-06-13, 2021-6-13, 2021/6/13, 2021.06.13 and a trailing time."""
+
+    match = _DATE_TEXT.match(text)
+    if match is None:
+        return None
+    try:
+        return date(*(int(part) for part in match.groups()))
+    except ValueError:
+        return None
+
+
 def _as_float(value: str | None) -> float | None:
     if value is None or not value.strip():
         return None
@@ -215,24 +253,32 @@ def _as_float(value: str | None) -> float | None:
         return None
 
 
-def _header_value(row: dict[str, str], aliases: Iterable[str]) -> float | None:
+def _header_value(
+    row: dict[str, str], aliases: Iterable[str], prefixes: Iterable[str] = ()
+) -> float | None:
     normalised = {_normalise_name(key): value for key, value in row.items() if key}
     for alias in aliases:
         value = _as_float(normalised.get(_normalise_name(alias)))
         if value is not None:
             return value
+    for prefix in prefixes:
+        key_prefix = _normalise_name(prefix)
+        for key, text in normalised.items():
+            if key.startswith(key_prefix):
+                value = _as_float(text)
+                if value is not None:
+                    return value
     return None
 
 
 def _date_from_header(row: dict[str, str]) -> date | None:
     normalised = {_normalise_name(key): value for key, value in row.items() if key}
-    for date_key in ("date", "day", "날짜", "일자"):
+    for date_key in ("date", "day", "날짜", "일자", "일시"):
         text = normalised.get(_normalise_name(date_key))
         if text:
-            try:
-                return date.fromisoformat(text.strip().replace("/", "-"))
-            except ValueError:
-                pass
+            parsed = _parse_date_text(text)
+            if parsed is not None:
+                return parsed
     year = _as_float(normalised.get("year") or normalised.get("연도"))
     month = _as_float(normalised.get("month") or normalised.get("월"))
     day = _as_float(normalised.get("day") or normalised.get("일"))
@@ -245,9 +291,11 @@ def _date_from_header(row: dict[str, str]) -> date | None:
 
 
 def _parse_headered_weather(path: Path, report: IngestionReport) -> Iterator[WeatherObservation]:
-    sample = path.read_text(encoding="utf-8", errors="replace")
-    delimiter = "\t" if "\t" in sample.splitlines()[0] else ","
-    reader = csv.DictReader(sample.splitlines(), delimiter=delimiter)
+    lines = [line for line in read_text_auto(path).splitlines() if line.strip()]
+    if not lines:
+        return
+    delimiter = "\t" if "\t" in lines[0] else ","
+    reader = csv.DictReader(lines, delimiter=delimiter)
     for row in reader:
         day = _date_from_header(row)
         if day is None:
@@ -256,7 +304,8 @@ def _parse_headered_weather(path: Path, report: IngestionReport) -> Iterator[Wea
         values = {
             name: value
             for name, aliases in _WEATHER_ALIASES.items()
-            if (value := _header_value(row, aliases)) is not None
+            if (value := _header_value(row, aliases, _WEATHER_PREFIXES.get(name, ())))
+            is not None
         }
         if not values:
             report.skipped_records += 1
@@ -266,7 +315,7 @@ def _parse_headered_weather(path: Path, report: IngestionReport) -> Iterator[Wea
 
 
 def _parse_whitespace_weather(path: Path, report: IngestionReport) -> Iterator[WeatherObservation]:
-    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+    for line in read_text_auto(path).splitlines():
         fields = _numbers(line)
         if not fields:
             continue
@@ -323,7 +372,7 @@ def load_weather_observations(
     sources: dict[date, list[str]] = defaultdict(list)
     for file_path in discover_data_files(path):
         report.source_files += 1
-        lines = file_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = read_text_auto(file_path).splitlines()
         first = next((line for line in lines if line.strip()), "")
         parser = _parse_headered_weather if _looks_like_header(first) else _parse_whitespace_weather
         parser_name = "headered" if parser is _parse_headered_weather else "whitespace"

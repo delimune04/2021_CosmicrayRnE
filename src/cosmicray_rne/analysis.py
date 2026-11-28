@@ -48,6 +48,26 @@ def aggregate_daily(events: Iterable[DetectorEvent]) -> list[DailyObservation]:
     return daily
 
 
+def drop_partial_days(
+    daily: Iterable[DailyObservation], minimum_hours: float
+) -> tuple[list[DailyObservation], list[DailyObservation]]:
+    """Split days whose first-to-last event span is shorter than *minimum_hours*.
+
+    A day on which the detector ran for only part of the time has a low event
+    count for instrumental reasons.  Removing it turns it into a date gap, which
+    the Forbush detector already refuses to bridge.
+    """
+
+    if not 0 <= minimum_hours <= 24:
+        raise ValueError("minimum_hours must be between 0 and 24")
+    threshold = minimum_hours * 3600.0
+    kept: list[DailyObservation] = []
+    dropped: list[DailyObservation] = []
+    for observation in daily:
+        (kept if observation.observation_seconds >= threshold else dropped).append(observation)
+    return kept, dropped
+
+
 def attach_weather(
     daily: Iterable[DailyObservation], weather: Iterable[WeatherObservation]
 ) -> None:

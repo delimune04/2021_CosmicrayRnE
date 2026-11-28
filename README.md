@@ -29,6 +29,15 @@ python -m cosmicray_rne `
   --output-dir output
 ```
 
+macOS·Linux(bash)에서는 다음과 같습니다.
+
+```bash
+PYTHONPATH=src python -m cosmicray_rne \
+  --detector /path/to/RawData \
+  --weather /path/to/RawWeatherData \
+  --output-dir output
+```
+
 또는 editable 설치 후 명령어를 사용할 수 있습니다.
 
 ```powershell
@@ -42,6 +51,8 @@ cosmicray-rne --detector "C:\path\to\RawData" --weather "C:\path\to\RawWeatherDa
 python -m cosmicray_rne --detector RawData --weather RawWeatherData `
   --features temperature humidity sunspots --output-dir output
 ```
+
+검출기가 하루 중 일부만 가동된 날은 event 수가 기기 때문에 적게 나옵니다. `--min-coverage-hours 20`처럼 지정하면 첫 event와 마지막 event 사이가 20시간보다 짧은 날을 분석에서 빼고, 그 날짜를 빈 날로 취급해 FD 후보가 그 구간을 건너뛰지 못하게 합니다. 기본값 0은 2021년 분석과 같게 모든 날을 씁니다. 뺀 날짜는 `summary.json`의 `partial_days_dropped`에 남습니다.
 
 기상 보정을 생략하고 원시 Flux만으로 후보를 확인하려면 `--skip-correction`을 추가합니다. 모든 FD 기준은 `--baseline-days`, `--minimum-drop`, `--min-decline-days`, `--max-decline-days`, `--min-recovery-days`, `--max-recovery-days`, `--recovered-fraction`, `--minimum-recovery-r-squared`로 명시적으로 바꿀 수 있습니다.
 
@@ -58,9 +69,10 @@ python -m cosmicray_rne --detector RawData --weather RawWeatherData `
 
 - 간단한 6열 형식: `year month day temperature humidity sunspots`
 - R&E의 16열 일별 형식: `year month day solar_flux sunspots ... temperature humidity`
+- 기상청 기상자료개방포털 ASOS 일자료 CSV: 내려받은 파일을 그대로 넣으면 `일시`, `평균기온(°C)`, `평균 상대습도(%)`, `평균 현지기압(hPa)` 열을 읽습니다. CP949(EUC-KR)와 UTF-8(BOM 포함) 인코딩을 자동으로 구분합니다.
 - 헤더가 있는 CSV/TSV: `date` 또는 `year,month,day`와 `temperature`, `humidity`, `pressure`, `sunspots`, `solar_flux`, `geomagnetic_ap`, `geomagnetic_sum` 중 필요한 열
 
-같은 날짜에 값이 여러 개면 변수별 평균으로 합칩니다. 잘못된 레코드 수는 `summary.json`에 남아 자료 품질을 점검할 수 있습니다.
+날짜는 `2021-06-13`, `2021-6-13`, `2021/6/13`, `2021.06.13` 형식을 모두 받습니다. 같은 날짜에 값이 여러 개면 변수별 평균으로 합칩니다. 잘못된 레코드 수는 `summary.json`에 남아 자료 품질을 점검할 수 있습니다.
 
 ## 연구 기준과 구현 범위
 
@@ -87,3 +99,7 @@ FD의 감소율 2%, 회복률 96%, 회복선 R² 0.9198과 감소·회복 기간
 $env:PYTHONPATH = "src"
 python -m unittest discover -s tests -v
 ```
+
+## 인용
+
+이 저장소를 인용할 때는 GitHub의 "Cite this repository" 버튼이나 [`CITATION.cff`](CITATION.cff)를 사용하세요. 연구 참여자는 가환의, 박상현, 이지훈, 허세환(가나다순)입니다.

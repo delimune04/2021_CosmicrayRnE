@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "2021 Cosmic-Ray R&E: Weather Correction and Forbush Decrease Detection for COREA Observations"
+type: software
+authors:
+  - family-names: "가"
+    given-names: "환의"
+    affiliation: "Gyeonggibuk Science High School"
+  - family-names: "박"
+    given-names: "상현"
+    alias: "Sanghyeon Park"
+    affiliation: "Gyeonggibuk Science High School"
+  - family-names: "이"
+    given-names: "지훈"
+    affiliation: "Gyeonggibuk Science High School"
+  - family-names: "허"
+    given-names: "세환"
+    affiliation: "Gyeonggibuk Science High School"
+repository-code: "https://github.com/delimune04/2021_CosmicrayRnE"
+abstract: >-
+  Portable Python re-implementation of a 2021 high-school R&E study that
+  corrects COREA cosmic-ray detector counts for weather with multiple linear
+  regression and searches the corrected daily flux for Forbush-decrease
+  candidates.
+keywords:
+  - cosmic rays
+  - Forbush decrease
+  - COREA
+  - weather correction
+version: "0.1.0"

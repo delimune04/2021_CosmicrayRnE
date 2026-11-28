@@ -15,6 +15,7 @@ from cosmicray_rne.analysis import (  # noqa: E402
     apply_weather_correction,
     attach_weather,
     detect_forbush_decreases,
+    drop_partial_days,
     fit_weather_model,
 )
 from cosmicray_rne.cli import main  # noqa: E402
@@ -69,6 +70,38 @@ class IngestionTests(unittest.TestCase):
         self.assertEqual(events[0].edep_ch3, 95 * 224)
 
 
+    def test_kma_asos_csv_in_cp949_with_unit_headers(self) -> None:
+        header = "지점,지점명,일시,평균기온(°C),최저기온(°C),평균 상대습도(%),평균 현지기압(hPa)"
+        rows = [
+            "\n",  # leading blank line must not break header detection
+            header,
+            "119,수원,2021-06-13,22.4,17.0,71.5,1003.2",
+            "119,수원,2021/6/14,21.0,16.1,80.0,1001.9",
+            "119,수원,잘못된날짜,21.0,16.1,80.0,1001.9",
+        ]
+        with tempfile.TemporaryDirectory() as temp_dir:
+            weather = Path(temp_dir) / "OBS_ASOS_DD.csv"
+            weather.write_bytes("\n".join(rows).encode("cp949"))
+            observations, report = load_weather_observations(weather)
+
+        self.assertEqual(report.formats, {"headered"})
+        self.assertEqual(report.parsed_records, 2)
+        self.assertEqual(report.skipped_records, 1)
+        self.assertEqual(observations[0].day, date(2021, 6, 13))
+        self.assertEqual(observations[0].values["temperature"], 22.4)
+        self.assertEqual(observations[0].values["humidity"], 71.5)
+        self.assertEqual(observations[0].values["pressure"], 1003.2)
+        self.assertEqual(observations[1].day, date(2021, 6, 14))
+
+    def test_utf8_bom_header_is_recognised(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            weather = Path(temp_dir) / "weather.csv"
+            weather.write_text("date,temperature,humidity\n2021-06-13,20,70\n", encoding="utf-8-sig")
+            observations, report = load_weather_observations(weather)
+        self.assertEqual(report.parsed_records, 1)
+        self.assertEqual(observations[0].values, {"temperature": 20.0, "humidity": 70.0})
+
+
 class AnalysisTests(unittest.TestCase):
     def _daily(self, day: date, flux: int) -> DailyObservation:
         timestamp = datetime.combine(day, datetime.min.time())
@@ -114,6 +147,24 @@ class AnalysisTests(unittest.TestCase):
         self.assertAlmostEqual(candidate.drop_fraction, 0.1)
         self.assertEqual(candidate.recovery_days, 5)
         self.assertGreaterEqual(candidate.recovery_r_squared, 0.9198)
+
+    def test_partial_day_is_removed_before_analysis(self) -> None:
+        start = date(2020, 1, 1)
+        daily = []
+        for index in range(20):
+            day = start + timedelta(days=index)
+            hours = 3 if index == 9 else 24
+            first = datetime.combine(day, datetime.min.time())
+            last = first + timedelta(hours=hours) - timedelta(seconds=1)
+            flux = 12 if index == 9 else 100
+            daily.append(DailyObservation(day, flux, 0, 0, first, last))
+
+        kept, dropped = drop_partial_days(daily, 20)
+        self.assertEqual([observation.day for observation in dropped], [start + timedelta(days=9)])
+        self.assertEqual(len(kept), 19)
+        self.assertEqual(detect_forbush_decreases(kept, use_corrected=False), [])
+        with self.assertRaises(ValueError):
+            drop_partial_days(daily, 25)
 
     def test_forbush_rejects_date_gaps_and_invalid_windows(self) -> None:
         start = date(2020, 1, 1)
@@ -161,6 +212,7 @@ class CommandTests(unittest.TestCase):
             self.assertTrue((output / "weather_correction_model.json").exists())
             summary = json.loads((output / "summary.json").read_text(encoding="utf-8"))
             self.assertTrue(summary["weather_correction_applied"])
+            self.assertEqual(summary["partial_days_dropped"], [])
             with (output / "daily_observations.csv").open(encoding="utf-8", newline="") as handle:
                 self.assertEqual(len(list(csv.DictReader(handle))), 15)
 
