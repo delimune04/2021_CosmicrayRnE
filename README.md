@@ -1,5 +1,7 @@
 # 2021 Cosmicray R&E - Forbush Decrease
 
+[English README](README.en.md)
+
 경기북과학고등학교 2021 R&E의 "우주선 Forbush Decrease 탐색을 위한 기상환경 보정 알고리즘"을 재현 가능하게 실행하는 파이썬 분석 도구입니다. 기존 C++/ROOT 매크로에 흩어져 있던 자료 읽기, 일별 Flux 산출, 선형 회귀 보정, FD 판별을 하나의 명령으로 실행합니다. 외부 패키지와 ROOT 설치가 필요하지 않습니다.
 
 ## 포함된 분석 절차
